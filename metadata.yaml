@@ -1,0 +1,9 @@
+name: astrbot_plugin_genzon_mikuji
+display_name: 东方幻存神签
+desc: 东方幻存神签，图文 + 内联按钮，128 支角色签全部本地化，不调用 AI
+help: 发 /抽幻存神签 随机抽一支签，附带原签图片、签诗、分项运势与解说；支持八面骰、抛硬币和今日签；/查幻存神签 可按签号或角色名查阅。
+version: 2.0.0
+author: yuweitk
+repo: https://github.com/yuweitk/astrbot_plugin_genzon_mikuji
+tags: [东方Project, 抽签, 娱乐]
+astrbot_version: ">=4.26.0,<5"
