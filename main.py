@@ -17,6 +17,11 @@ from typing import Any
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, register
+from .image_hosting import (
+    CosImageHosting,
+    from_plugin_config,
+    upload_with_fallback,
+)
 
 from .buttons import build_keyboard, is_own_button, send_with_buttons
 
@@ -109,6 +114,9 @@ class GenzonMikujiPlugin(Star):
     def __init__(self, context: Context, config: AstrBotConfig | None = None):
         super().__init__(context)
         self.config = config if config is not None else {}
+        self._hosting = CosImageHosting(
+            from_plugin_config(self.config), tag="mikuji"
+        )
         self.slips = _load()
 
     # ---------- 抽签规则 ----------
@@ -419,8 +427,27 @@ class GenzonMikujiPlugin(Star):
 
     # ---------- 图片上传 ----------
 
-    async def _upload_image(self, event: AstrMessageEvent, path: Path) -> str | None:
-        """把本地图片上传为 QQ 临时素材，返回 markdown 可用链接。"""
+    async def _upload_image(
+        self, event: AstrMessageEvent, path: Path
+    ) -> tuple[str, str]:
+        """QQ 临时素材优先；满额/失败时回退 COS 签名 URL（可在插件配置里关）"""
+        data = path.read_bytes()
+        suffix = path.suffix.lower() or ".jpg"
+
+        async def _qq() -> tuple[str, str]:
+            result = await self._upload_qq_image(event, path)
+            if not result:
+                raise RuntimeError("QQ 官方 Bot API 未就绪")
+            return result
+
+        return await upload_with_fallback(
+            self._hosting, _qq, data, suffix, tag="mikuji"
+        )
+
+    async def _upload_qq_image(
+        self, event: AstrMessageEvent, path: Path
+    ) -> tuple[str, str] | None:
+        """把本地图片上传为 QQ 临时素材，返回 (链接, image_id)。"""
         import hashlib as _hash
         import aiohttp
         from botpy.http import Route
