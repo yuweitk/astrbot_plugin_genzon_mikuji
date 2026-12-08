@@ -225,6 +225,12 @@ class GenzonMikujiPlugin(Star):
 
     async def _send_text(self, event: AstrMessageEvent, text: str) -> bool:
         """直接调 botpy 发 markdown + 键盘（与塔罗插件同一套逻辑）。"""
+        try:
+            uid = str(event.get_sender_id() or "")
+            if uid and f"<@{uid}>" not in text:
+                text = f"<@{uid}>\n{text}"
+        except Exception:
+            pass
         raw = getattr(getattr(event, "message_obj", None), "raw_message", None)
         if raw is None:
             logger.warning("[幻存神签] 取不到 raw_message，回退纯文本")
